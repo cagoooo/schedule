@@ -1658,11 +1658,7 @@ async function submitBooking() {
         return;
     }
 
-    if (!reason) {
-        showToast('請輸入預約理由', 'warning');
-        highlightInvalidField('bookingReason');
-        return;
-    }
+    // v2.60.8: 預約理由改為選填 (老師借用更快), 未填時存空字串, 顯示端一律以「無」呈現
 
     const room = document.getElementById('modalRoomSelect').value;
     if (!room) {
