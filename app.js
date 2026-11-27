@@ -1795,7 +1795,7 @@ async function submitBooking() {
         // v2.60.5: 倒數由 30 秒縮短為 5 秒 (老師反映 toast 停留太久)
         showToast(msg, 'success', {
             action: {
-                label: '↩ 撤銷',
+                label: '撤銷',
                 countdown: UNDO_COUNTDOWN_SECONDS,
                 onClick: () => undoRecentBookings(createdRefs.map(r => r.id))
             }
@@ -2022,21 +2022,32 @@ function showToast(message, type = 'info', options = {}) {
 
     // 構建 toast 內容
     if (action) {
+        // v2.60.9: 撤銷提示改成卡片式 (勾勾圖示 + 標題/倒數說明 + 白底撤銷按鈕 + 底部倒數進度條)
         const initial = action.countdown || UNDO_COUNTDOWN_SECONDS;
         toast.innerHTML = `
-            <span class="toast-message">${message}</span>
+            <span class="toast-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span class="toast-body">
+                <span class="toast-message">${message}</span>
+                <span class="toast-hint"><span class="toast-countdown">${initial}</span> 秒內可撤銷</span>
+            </span>
             <button class="toast-action-btn" type="button">
-                ${action.label}
-                <span class="toast-countdown">(${initial}s)</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                <span class="toast-action-label">${action.label}</span>
             </button>
+            <span class="toast-progress" aria-hidden="true"><span class="toast-progress-bar"></span></span>
         `;
         const btn = toast.querySelector('.toast-action-btn');
         const countEl = toast.querySelector('.toast-countdown');
+        const labelEl = toast.querySelector('.toast-action-label');
+        const barEl = toast.querySelector('.toast-progress-bar');
+        if (barEl) barEl.style.animationDuration = `${initial}s`;
 
         let remaining = initial;
         toastCountdownTimer = setInterval(() => {
             remaining -= 1;
-            if (countEl) countEl.textContent = `(${remaining}s)`;
+            if (countEl) countEl.textContent = String(Math.max(remaining, 0));
             if (remaining <= 0) {
                 clearInterval(toastCountdownTimer);
                 toastCountdownTimer = null;
@@ -2046,10 +2057,16 @@ function showToast(message, type = 'info', options = {}) {
 
         btn.addEventListener('click', async () => {
             btn.disabled = true;
+            if (labelEl) labelEl.textContent = '撤銷中…';
+            if (toastCountdownTimer) { clearInterval(toastCountdownTimer); toastCountdownTimer = null; }
+            if (toastDismissTimer) { clearTimeout(toastDismissTimer); toastDismissTimer = null; }
+            toast.classList.add('is-undoing');
             try { await action.onClick(); }
             finally {
                 if (toastCountdownTimer) { clearInterval(toastCountdownTimer); toastCountdownTimer = null; }
-                toast.classList.remove('show');
+                // v2.60.9: onClick 會接著顯示「已撤銷 N 筆預約」(showToast 會重設 className),
+                // 只有提示仍是這張撤銷卡時才收起, 否則新訊息會被立刻藏掉
+                if (toast.classList.contains('is-undoing')) toast.classList.remove('show');
             }
         });
     } else {

@@ -4,6 +4,16 @@
 
 ---
 
+## 🔔 v2.60.9 (2026-11-27) - 預約成功的撤銷提示改成卡片式
+
+- 問題：Toast 用 `left:50% + translateX(-50%)`，寬度最多只有半個螢幕，手機上「預約成功！」擠成兩行，加上 999px 膠囊圓角變成一團，還壓到右下角聊天按鈕
+- CSS：所有 toast 改 `left:0; right:0; margin-inline:auto; width:max-content`，最寬 `min(100vw - 24px, 480px)`，底部加 `safe-area-inset-bottom`
+- 撤銷卡（`.toast.has-action`）：三欄 grid（白底勾勾圖示｜標題＋「N 秒內可撤銷」｜白底主色撤銷按鈕 min-height 44px），圓角 16px，底部 4px 倒數進度條（`prefers-reduced-motion` 時隱藏）；手機寬 351px、電腦 420px 置中
+- `showToast()`：按撤銷後按鈕改「撤銷中…」、停止倒數；修正 finally 無條件 `remove('show')` 把接著出現的「已撤銷 N 筆預約」立刻藏掉的舊問題
+- 本機驗證：375px 與 1280px 版面、按撤銷流程、5 秒自然到期收起、一般提示（短／長訊息）置中與換行
+
+---
+
 ## 🔔 v2.60.8 (2026-11-27) - 預約理由改為選填
 
 - 老師反映借用還要多打一段理由太慢，改為選填

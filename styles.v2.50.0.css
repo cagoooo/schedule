@@ -8082,6 +8082,125 @@ body {
     border-radius: 999px !important;
 }
 
+/* ===== v2.60.9: Toast 置中改用 left/right 0 + margin auto =====
+   原本 left:50% + translateX(-50%) 讓提示框最多只有半個螢幕寬,
+   手機上「預約成功！」被擠成兩行; 改成整個畫面寬度內置中 */
+.toast {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: max-content;
+    max-width: min(calc(100vw - 24px), 480px);
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    transform: translateY(120%);
+    text-align: center;
+    line-height: 1.45;
+}
+.toast.show {
+    transform: translateY(0);
+}
+
+/* ===== v2.60.9: 預約成功「撤銷」提示卡 =====
+   勾勾圖示 | 預約成功 + N 秒內可撤銷 | 白底撤銷按鈕, 底部倒數進度條 */
+.toast.has-action {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    width: min(calc(100vw - 24px), 420px);
+    padding: 0.8rem 0.8rem 0.95rem 0.95rem;
+    border-radius: 16px !important;
+    text-align: left;
+    overflow: hidden;
+    box-shadow: 0 14px 32px -10px rgba(22, 58, 47, 0.6), 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+}
+.toast.has-action .toast-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--primary-color);
+    display: grid;
+    place-items: center;
+}
+.toast.has-action .toast-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.toast.has-action .toast-message {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+.toast.has-action .toast-hint {
+    font-size: 0.8rem;
+    line-height: 1.3;
+    opacity: 0.85;
+}
+.toast.has-action .toast-countdown {
+    font-size: inherit;
+    font-weight: 700;
+    opacity: 1;
+    font-variant-numeric: tabular-nums;
+}
+.toast.has-action .toast-action-btn {
+    background: #fff;
+    color: var(--primary-color);
+    border: none;
+    border-radius: 12px;
+    min-height: 44px;
+    padding: 0 1rem;
+    gap: 0.35rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    -webkit-tap-highlight-color: transparent;
+}
+.toast.has-action .toast-action-btn:hover:not(:disabled) {
+    background: #eaf5ef;
+    transform: none;
+}
+.toast.has-action .toast-action-btn:active:not(:disabled) {
+    transform: scale(0.96);
+}
+.toast.has-action .toast-action-btn:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+.toast.has-action .toast-action-btn:disabled {
+    opacity: 0.75;
+    cursor: wait;
+}
+.toast .toast-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.18);
+}
+.toast .toast-progress-bar {
+    display: block;
+    height: 100%;
+    background: #a7e3c4;
+    transform-origin: left center;
+    animation-name: toastUndoCountdown;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+.toast.is-undoing .toast-progress-bar {
+    animation-play-state: paused;
+}
+@keyframes toastUndoCountdown {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .toast .toast-progress { display: none; }
+}
+
 /* --- FAB / 浮動按鈕: 主色化 --- */
 .fab,
 .btn-fab,

@@ -1,7 +1,7 @@
-// Service Worker v2.60.8 - 預約理由改為選填
+// Service Worker v2.60.9 - 預約成功的撤銷提示改成卡片式
 const CACHE_PREFIX = 'booking-system-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.60.8';
-const APP_VERSION = 'v2.60.8';
+const CACHE_NAME = CACHE_PREFIX + 'v2.60.9';
+const APP_VERSION = 'v2.60.9';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
