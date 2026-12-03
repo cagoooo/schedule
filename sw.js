@@ -1,7 +1,7 @@
-// Service Worker v2.60.15 - 切換平板車自動捲動改為連同電量區塊一併帶入視野
+// Service Worker v2.60.16 - 切換平板車自動捲動改為連同電量區塊一併帶入視野
 const CACHE_PREFIX = 'booking-system-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.60.15';
-const APP_VERSION = 'v2.60.15';
+const CACHE_NAME = CACHE_PREFIX + 'v2.60.16';
+const APP_VERSION = 'v2.60.16';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

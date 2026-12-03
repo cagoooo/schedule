@@ -11034,3 +11034,57 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .battery-panel, .battery-monitor-btn, .battery-monitor-btn__arrow { transition: none; }
 }
+
+/* 安裝提示：圖文與操作分列，避免桌機窄卡片把中文擠成直排 */
+.pwa-prompt {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-areas: "icon content" "actions actions";
+    align-items: start;
+    gap: 14px 14px;
+    width: min(380px, calc(100vw - 32px));
+    max-width: none;
+    padding: 18px;
+    border: 1px solid #d9e6dc;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 14px 38px rgba(24, 55, 42, .18), 0 2px 8px rgba(24, 55, 42, .07);
+}
+.pwa-prompt .pwa-icon { grid-area: icon; align-self: start; }
+.pwa-prompt .pwa-icon img { display: block; width: 48px; height: 48px; }
+.pwa-prompt .pwa-content { grid-area: content; min-width: 0; text-align: left; }
+.pwa-prompt .pwa-content h3 { margin: 0 0 5px; font-size: 1rem; line-height: 1.4; color: #173b2c; overflow-wrap: anywhere; }
+.pwa-prompt .pwa-content p { margin: 0; font-size: .875rem; line-height: 1.55; color: #52665a; overflow-wrap: anywhere; }
+.pwa-prompt .pwa-actions { grid-area: actions; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; width: 100%; }
+.pwa-prompt .pwa-actions button { min-width: 0; min-height: 44px; padding: 9px 12px; font-size: .9rem; line-height: 1.35; }
+.pwa-prompt .btn-pwa-install { box-shadow: none; }
+.pwa-prompt .btn-pwa-dismiss { background: #f4f7f3; border: 1px solid #dbe5db; color: #42584b; font-weight: 600; }
+.pwa-prompt .pwa-actions button:focus-visible { outline: 3px solid #b87d29; outline-offset: 2px; }
+.pwa-prompt.dismissed { animation: none; }
+body:has(.pwa-prompt:not(.hidden):not(.dismissed)) .btn-feedback-fab { visibility: hidden; }
+@media (max-width: 600px) {
+    .pwa-prompt {
+        left: 12px;
+        right: 12px;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+        padding: 16px;
+        border: 1px solid #d9e6dc;
+        border-radius: 18px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pwa-prompt, .pwa-prompt .pwa-actions button { animation: none; transition: none; }
+}
+
+/* 像素電量卡：用清楚的底色區分頁面與狀態 */
+.battery-panel { background: #e2f3e8; border-color: #22563c; box-shadow: 4px 4px 0 #9cc5a9, 8px 8px 0 rgba(28, 73, 47, .14); }
+.battery-panel--ok { background: #d8f1df; }
+.battery-panel--warning { background: #ffedc9; border-color: #88511a; box-shadow: 4px 4px 0 #dfbd80, 8px 8px 0 rgba(112, 72, 22, .12); }
+.battery-panel--critical { background: #ffe1d9; border-color: #8f382f; box-shadow: 4px 4px 0 #d49c8e, 8px 8px 0 rgba(112, 49, 41, .13); }
+.battery-panel--muted { background: #e6ece7; border-color: #546b5c; box-shadow: 4px 4px 0 #bdccc0, 8px 8px 0 rgba(59, 76, 62, .12); }
+.battery-card-heading { border-bottom-color: rgba(40, 87, 59, .3); }
+.battery-card-tag { background: #eff9ea; border-color: #8ab895; color: #245c3c; }
+.battery-panel--warning .battery-card-tag { background: #fff8e7; border-color: #d3ac69; color: #754512; }
+.battery-panel--critical .battery-card-tag { background: #fff4ee; border-color: #cb9489; color: #85352e; }
