@@ -159,3 +159,19 @@ describe('切換平板車後的自動捲動定位', () => {
     expect(batteryPanel.scrollIntoView).not.toHaveBeenCalled();
   });
 });
+
+it('全部回報過舊或整批資料過期時標示待確認，不宣稱電量正常', () => {
+  const now = Date.parse('2026-12-04T10:00:00Z');
+  const data = { generatedAt:'2026-12-04T09:30:00Z', devices:[{cart:'STU3',slot:1,battery:90,reportedAt:'2026-11-30T09:30:00Z'}] };
+  const panel = document.createElement('div');
+  render(panel, summarize(data, 'STU3', 1, now), '三年級IPAD車(28台)');
+  expect(panel.querySelector('.battery-badge').textContent).toBe('資料待確認');
+  expect(panel.textContent).toContain('三年級平板車');
+  expect(panel.textContent).toContain('1 台資料過舊或未回報');
+  expect(panel.textContent).not.toContain('電量正常');
+  const old = summarize({...data, generatedAt:'2026-12-04T06:00:00Z',devices:[{...data.devices[0],reportedAt:'2026-12-04T09:00:00Z',battery:50}]}, 'STU3', 1, now);
+  render(panel, old);
+  expect(panel.querySelector('.battery-badge').textContent).toBe('資料待確認');
+  expect(panel.textContent).toContain('50% 以上');
+  expect(panel.textContent).toContain('資料超過 2 小時');
+});

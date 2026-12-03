@@ -10958,3 +10958,79 @@ body {
     }
 }
 
+
+/* 平板車電量卡片：像素遊戲介面，保持中文與狀態資訊清楚易讀 */
+.battery-panel {
+    --pixel-ink: #254437;
+    --pixel-accent: #347b52;
+    position: relative;
+    margin: 16px 4px 20px;
+    padding: 15px 17px 17px;
+    border: 3px solid var(--pixel-ink);
+    border-radius: 2px;
+    background: #fbf8e9;
+    color: #263b2d;
+    box-shadow: 4px 4px 0 #c1c9a9, 8px 8px 0 rgba(39, 65, 48, .12);
+}
+.battery-panel--warning { --pixel-accent: #a55d18; background: #fff8e8; }
+.battery-panel--critical { --pixel-accent: #a83b32; background: #fff3ea; }
+.battery-panel--muted { --pixel-accent: #626f60; background: #f2f1e6; }
+.battery-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding-bottom: 12px;
+    margin-bottom: 13px;
+    border-bottom: 2px dashed #bbc8a9;
+}
+.battery-card-heading__text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+.battery-card-kicker { color: #627561; font-size: .7rem; font-weight: 700; letter-spacing: .08em; }
+.battery-card-title { color: #1f4431; font-size: 1.04rem; line-height: 1.35; }
+.battery-card-tag { padding: 4px 7px; color: #526c51; background: #e6edcf; border: 2px solid #a9bb93; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+.battery-pixel-icon {
+    position: relative;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 29px;
+    border: 3px solid var(--pixel-ink);
+    background: linear-gradient(90deg, var(--pixel-accent) 0 22%, #f8f4dc 22% 28%, var(--pixel-accent) 28% 50%, #f8f4dc 50% 56%, var(--pixel-accent) 56% 78%, #f8f4dc 78%);
+    box-shadow: inset 0 0 0 3px #fbf8e9, 3px 3px 0 #c8d3b5;
+}
+.battery-pixel-icon::after { content: ''; position: absolute; right: -8px; top: 6px; width: 5px; height: 11px; background: var(--pixel-ink); }
+.battery-header { gap: 12px 16px; align-items: center; }
+.battery-info { gap: 6px; }
+.battery-title-row { gap: 8px 10px; }
+.battery-badge { border: 2px solid currentColor; border-radius: 0; padding: 3px 7px; font-size: .75rem; line-height: 1.3; }
+.battery-headline { font-size: .95rem; line-height: 1.5; }
+.battery-meta { color: #4d5e4d; font-size: .8rem; line-height: 1.5; }
+.battery-meta--warn { color: #8e4a13; }
+.battery-monitor-btn, #modalBatteryStatus .battery-monitor-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 2px solid #1f4431;
+    border-radius: 0;
+    background: #285c41;
+    box-shadow: 3px 3px 0 #9bab88;
+    font-size: .85rem;
+    line-height: 1.35;
+    white-space: normal;
+    text-align: center;
+}
+.battery-monitor-btn:hover { background: #347652; box-shadow: 3px 3px 0 #849d78; }
+.battery-monitor-btn:focus-visible { outline: 3px solid #c57c22; outline-offset: 4px; }
+.battery-low-section { border-top: 2px dashed #d9ba83; margin-top: 13px; padding-top: 11px; }
+.battery-low-label { font-size: .82rem; }
+.battery-chip { border-width: 2px; border-radius: 2px; padding: 4px 8px; box-shadow: 2px 2px 0 rgba(93, 75, 39, .16); }
+#modalBatteryStatus { margin: 12px 3px 17px; padding: 12px; }
+#modalBatteryStatus .battery-headline { font-size: .9rem; }
+@media (max-width: 640px) {
+    .battery-panel { padding: 12px; margin-right: 5px; }
+    .battery-card-heading { gap: 10px; }
+    .battery-card-tag { display: none; }
+    .battery-card-title { font-size: .98rem; }
+    .battery-actions, .battery-monitor-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .battery-panel, .battery-monitor-btn, .battery-monitor-btn__arrow { transition: none; }
+}

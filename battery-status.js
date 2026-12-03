@@ -131,7 +131,16 @@
         panel.classList.add(`battery-panel--${variant}`);
     }
 
-    function render(panel, result) {
+    function addCardHeading(panel, room) {
+        const heading = add(panel, 'div', null, 'battery-card-heading');
+        add(heading, 'span', '', 'battery-pixel-icon').setAttribute('aria-hidden', 'true');
+        const title = add(heading, 'div', null, 'battery-card-heading__text');
+        add(title, 'span', '平板車電量情報', 'battery-card-kicker');
+        add(title, 'strong', room ? room.replace(/IPAD車\(\d+台\)/i, '平板車') : '平板車狀態', 'battery-card-title');
+        add(heading, 'span', '電量狀態', 'battery-card-tag');
+    }
+
+    function render(panel, result, room = '') {
         panel.replaceChildren();
         const { devices, expected, low, critical, staleHours } = result;
         const lowDevices = Array.isArray(result.lowDevices)
@@ -150,11 +159,12 @@
             ? 'muted'
             : criticalCount > 0
                 ? 'critical'
-                : hasLow
+                : (hasLow || unknownCount > 0 || result.oldSnapshot || devices.length !== expected)
                     ? 'warning'
                     : 'ok';
         setPanelVariant(panel, variant);
 
+        addCardHeading(panel, room);
         const header = add(panel, 'div', null, 'battery-header');
         const info = add(header, 'div', null, 'battery-info');
         const titleRow = add(info, 'div', null, 'battery-title-row');
@@ -165,7 +175,9 @@
                 ? '急需充電'
                 : hasLow
                     ? '低電量提醒'
-                    : '電量正常';
+                    : (unknownCount > 0 || result.oldSnapshot || devices.length !== expected)
+                        ? '資料待確認'
+                        : '電量正常';
         add(titleRow, 'span', badgeText, `battery-badge battery-badge--${variant}`);
 
         let headlineText;
@@ -173,8 +185,8 @@
             headlineText = '目前找不到這台平板車的電量資料';
         } else if (!hasLow) {
             headlineText = unknownCount > 0
-                ? `共 ${devices.length} 台，無低電量（另有 ${unknownCount} 台過舊或未回報）`
-                : `共 ${devices.length} 台，皆高於 ${low}%`;
+                ? `共 ${devices.length} 台，${unknownCount} 台資料過舊或未回報`
+                : `共 ${devices.length} 台，已回報電量皆為 ${low}% 以上`;
         } else if (criticalCount > 0) {
             headlineText = `有 ${lowDevices.length} 台低於 ${low}%（含 ${criticalCount} 台低於 ${critical}%）`;
         } else {
@@ -210,9 +222,10 @@
         }
     }
 
-    function renderCompactState(panel, badgeText, messageText) {
+    function renderCompactState(panel, badgeText, messageText, room = '') {
         panel.replaceChildren();
         setPanelVariant(panel, 'muted');
+        addCardHeading(panel, room);
         const header = add(panel, 'div', null, 'battery-header');
         const info = add(header, 'div', null, 'battery-info');
         const titleRow = add(info, 'div', null, 'battery-title-row');
@@ -234,7 +247,7 @@
             return;
         }
         panel.hidden = false;
-        renderCompactState(panel, '讀取中', '正在讀取這台平板車的電量…');
+        renderCompactState(panel, '讀取中', '正在讀取這台平板車的電量…', room);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 12000);
         try {
@@ -244,10 +257,10 @@
             });
             if (!response.ok) throw new Error('讀取失敗');
             const data = await response.json();
-            if (requests.get(id) === request) render(panel, describe(data, ...cart));
+            if (requests.get(id) === request) render(panel, describe(data, ...cart), room);
         } catch (error) {
             if (requests.get(id) !== request) return;
-            renderCompactState(panel, '暫無連線', '目前無法讀取即時電量，仍可正常預約');
+            renderCompactState(panel, '暫無連線', '目前無法讀取電量資料，仍可正常預約', room);
         } finally {
             clearTimeout(timer);
         }
