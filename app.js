@@ -1481,6 +1481,7 @@ async function openBookingModal(dateStr, roomOverride = null) {
     const modalRoomSelect = document.getElementById('modalRoomSelect');
     const room = roomOverride || getSelectedRoom();
     modalRoomSelect.value = room; // 同步當前選單場地
+    window.batteryStatus.update("modalBatteryStatus", room);
     document.getElementById('bookerName').value = '';
     document.getElementById('bookingReason').value = '';
     document.getElementById('repeatBooking').checked = false;
@@ -2227,6 +2228,7 @@ function initEventListeners() {
 
     // 場地切換連動
     document.getElementById('roomSelect').addEventListener('change', (e) => {
+        window.batteryStatus.update('mainBatteryStatus', e.target.value);
         if (viewMode === 'week') {
             loadBookingsFromFirebase();
         } else {
@@ -2242,6 +2244,7 @@ function initEventListeners() {
         if (!selectedDate) return;
 
         const room = e.target.value;
+        window.batteryStatus.update("modalBatteryStatus", room);
         const date = selectedDate;
         const requestId = ++bookingModalSettingsRequest;
         bookingModalUnavailableSlots = [];
@@ -5014,6 +5017,7 @@ function applySuggestion(suggestion) {
     // 2. 更新場地 (若不同)
     const roomSelect = document.getElementById('modalRoomSelect');
     roomSelect.value = suggestion.room;
+    window.batteryStatus.update("modalBatteryStatus", suggestion.room);
     // 智慧建議也要走預約彈窗自己的場地設定，不能污染或沿用日曆全域狀態。
     const modalSettingsRequest = ++bookingModalSettingsRequest;
     bookingModalUnavailableSlots = [];

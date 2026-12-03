@@ -1,13 +1,14 @@
-// Service Worker v2.60.10 - 錯誤監控過濾無細節的 Script error
+// Service Worker v2.60.11 - 錯誤監控過濾無細節的 Script error
 const CACHE_PREFIX = 'booking-system-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.60.10';
-const APP_VERSION = 'v2.60.10';
+const CACHE_NAME = CACHE_PREFIX + 'v2.60.11';
+const APP_VERSION = 'v2.60.11';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './styles.css',
     './styles.v2.50.0.css',
     './app.js',
+    './battery-status.js',
     './recurring-cancel.js',
     './config.js',
     './favicon.png',
@@ -86,6 +87,9 @@ self.addEventListener('fetch', event => {
         || url.hostname.includes('identitytoolkit')) {
         return; // 不攔截，瀏覽器直連
     }
+
+    // 電量資料必須直接連網，不能由離線快取冒充最新資料。
+    if (url.pathname === '/ipad-battery-monitor/data.json') return;
 
     // HTML 導航：Network First (確保總是最新)
     if (event.request.mode === 'navigate') {

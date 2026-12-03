@@ -10743,3 +10743,18 @@ body {
 @media print {
     .site-footer { display: none !important; }
 }
+
+/* 平板車電量：在手機上也能逐台閱讀 */
+.battery-panel { margin: 12px 0; padding: 14px; border: 1px solid #9cc7e7; border-radius: 12px; background: #f2f9ff; color: #17344c; }
+.battery-panel[hidden] { display: none; }
+.battery-panel p { margin: 7px 0; font-size: .9rem; }
+.battery-panel summary { cursor: pointer; font-weight: 600; }
+.battery-panel a { color: #075c9c; }
+.battery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 6px; margin: 10px 0; }
+.battery-cell { padding: 7px; border-radius: 7px; background: #e2f5e8; font-size: .87rem; }
+.battery-cell small { display: block; font-size: .72rem; }
+.battery-low { background: #fff1c7; }
+.battery-critical { background: #ffe1dc; }
+.battery-unknown { background: #e7e9ec; }
+.battery-note, .battery-warning { font-size: .8rem !important; }
+.battery-warning { color: #8b3a17; font-weight: 600; }
