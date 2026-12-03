@@ -1,7 +1,7 @@
-// Service Worker v2.60.11 - 錯誤監控過濾無細節的 Script error
+// Service Worker v2.60.12 - 平板車電量精簡顯示（僅低電量顯示機台）與監控站跳轉按鈕優化
 const CACHE_PREFIX = 'booking-system-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.60.11';
-const APP_VERSION = 'v2.60.11';
+const CACHE_NAME = CACHE_PREFIX + 'v2.60.12';
+const APP_VERSION = 'v2.60.12';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

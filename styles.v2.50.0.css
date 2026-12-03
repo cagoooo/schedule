@@ -10744,17 +10744,217 @@ body {
     .site-footer { display: none !important; }
 }
 
-/* 平板車電量：在手機上也能逐台閱讀 */
-.battery-panel { margin: 12px 0; padding: 14px; border: 1px solid #9cc7e7; border-radius: 12px; background: #f2f9ff; color: #17344c; }
+/* ===== v2.60.12: 平板車電量精簡狀態條（僅低電量顯示機台 + 清晰監控站跳轉按鈕） ===== */
+.battery-panel {
+    margin: 12px 0;
+    padding: 12px 16px;
+    border-radius: var(--radius-md, 12px);
+    border: 1px solid #C8DDD2;
+    border-left: 4px solid var(--primary-color, #1F4D3F);
+    background: #F4F9F6;
+    color: var(--text-primary, #162622);
+    box-shadow: var(--shadow-sm);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
 .battery-panel[hidden] { display: none; }
-.battery-panel p { margin: 7px 0; font-size: .9rem; }
-.battery-panel summary { cursor: pointer; font-weight: 600; }
-.battery-panel a { color: #075c9c; }
-.battery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 6px; margin: 10px 0; }
-.battery-cell { padding: 7px; border-radius: 7px; background: #e2f5e8; font-size: .87rem; }
-.battery-cell small { display: block; font-size: .72rem; }
-.battery-low { background: #fff1c7; }
-.battery-critical { background: #ffe1dc; }
-.battery-unknown { background: #e7e9ec; }
-.battery-note, .battery-warning { font-size: .8rem !important; }
-.battery-warning { color: #8b3a17; font-weight: 600; }
+.battery-panel--ok {
+    background: #F4F9F6;
+    border-color: #C8DDD2;
+    border-left-color: var(--success-color, #4F9D6E);
+}
+.battery-panel--warning {
+    background: #FFF9F0;
+    border-color: #EACBA1;
+    border-left-color: var(--warning-color, #C97B3F);
+}
+.battery-panel--critical {
+    background: #FFF4F2;
+    border-color: #EAB6AF;
+    border-left-color: var(--danger-color, #B45049);
+}
+.battery-panel--muted {
+    background: var(--bg-alt, #F8F7EE);
+    border-color: var(--border-color, #E1DECF);
+    border-left-color: var(--text-secondary, #56635C);
+}
+
+.battery-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    flex-wrap: wrap;
+}
+.battery-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 240px;
+}
+.battery-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.battery-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+.battery-badge--ok {
+    background: #DCEFE3;
+    color: #1B5E3A;
+}
+.battery-badge--warning {
+    background: #FDE7C8;
+    color: #8E4A13;
+}
+.battery-badge--critical {
+    background: #FAD8D4;
+    color: #8E251F;
+}
+.battery-badge--muted {
+    background: #E7E6DC;
+    color: #4A5550;
+}
+.battery-headline {
+    font-size: 0.93rem;
+    font-weight: 600;
+    color: var(--text-primary, #162622);
+    line-height: 1.4;
+}
+.battery-meta {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--text-secondary, #56635C);
+    line-height: 1.4;
+}
+.battery-meta--warn {
+    color: #8E4A13;
+    font-weight: 600;
+}
+
+.battery-actions {
+    flex-shrink: 0;
+}
+.battery-monitor-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 14px;
+    min-height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1F4D3F 0%, #163A2F 100%);
+    color: #FFFFFF !important;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(31, 77, 63, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+}
+.battery-monitor-btn:hover {
+    background: linear-gradient(135deg, #255D4C 0%, #194437 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(31, 77, 63, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.battery-monitor-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 4px rgba(31, 77, 63, 0.22);
+}
+.battery-monitor-btn:focus-visible {
+    outline: 2px solid var(--primary-color, #1F4D3F);
+    outline-offset: 2px;
+}
+.battery-monitor-btn__icon,
+.battery-monitor-btn__arrow {
+    flex-shrink: 0;
+}
+.battery-monitor-btn__arrow {
+    transition: transform var(--transition-fast);
+}
+.battery-monitor-btn:hover .battery-monitor-btn__arrow {
+    transform: translate(2px, -2px);
+}
+
+.battery-low-section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(139, 74, 19, 0.22);
+}
+.battery-panel--critical .battery-low-section {
+    border-top-color: rgba(180, 80, 73, 0.25);
+}
+.battery-low-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary, #56635C);
+    white-space: nowrap;
+}
+.battery-low-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.battery-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+.battery-chip--low {
+    background: #FFF0CC;
+    border: 1px solid #E5B96A;
+    color: #7A430D;
+}
+.battery-chip--critical {
+    background: #FFE0DC;
+    border: 1px solid #DF8C83;
+    color: #8E1F1A;
+}
+.battery-chip__pct {
+    font-weight: 700;
+}
+
+#modalBatteryStatus {
+    margin: 10px 0 12px;
+    padding: 10px 12px;
+}
+#modalBatteryStatus .battery-headline {
+    font-size: 0.88rem;
+}
+#modalBatteryStatus .battery-monitor-btn {
+    padding: 7px 12px;
+    min-height: 36px;
+    font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+    .battery-panel {
+        padding: 12px;
+    }
+    .battery-actions {
+        width: 100%;
+    }
+    .battery-monitor-btn {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { describe: summarize } = require('../../battery-status.js');
+const { describe: summarize, render } = require('../../battery-status.js');
 
 describe('平板車電量摘要', () => {
   const now = Date.parse('2026-12-03T10:00:00Z');
@@ -19,6 +19,9 @@ describe('平板車電量摘要', () => {
     const result = summarize(data, 'STU3', 28, now);
     expect(result.devices.map(d => d.level)).toEqual(['low', 'critical', 'unknown', 'unknown']);
     expect(result.devices.map(d => d.slot)).toEqual([1, 2, 3, 4]);
+    expect(result.lowDevices.map(d => d.slot)).toEqual([1, 2]);
+    expect(result.criticalCount).toBe(1);
+    expect(result.unknownCount).toBe(2);
     expect(result.expected).toBe(28);
     expect(result.oldSnapshot).toBe(false);
   });
@@ -28,5 +31,79 @@ describe('平板車電量摘要', () => {
   });
   it('拒絕格式錯誤的資料', () => {
     expect(() => summarize({}, 'STU3', 28, now)).toThrow();
+  });
+});
+
+describe('平板車電量精簡版面渲染', () => {
+  const now = Date.parse('2026-12-03T10:00:00Z');
+  const baseData = {
+    generatedAt: '2026-12-03T09:50:00Z',
+    thresholds: { low: 50, critical: 20, staleHours: 72 },
+  };
+
+  it('全部電量正常時不顯示每台清單，只保留精簡狀態與監控站跳轉按鈕', () => {
+    const healthyDevices = Array.from({ length: 28 }, (_, i) => ({
+      cart: 'STU3',
+      slot: i + 1,
+      battery: 85,
+      reportedAt: '2026-12-03T09:30:00Z',
+    }));
+    const panel = document.createElement('div');
+    panel.id = 'modalBatteryStatus';
+    panel.className = 'battery-panel';
+
+    render(panel, summarize({ ...baseData, devices: healthyDevices }, 'STU3', 28, now));
+
+    expect(panel.classList.contains('battery-panel--ok')).toBe(true);
+    expect(panel.querySelector('details')).toBeNull();
+    expect(panel.querySelector('.battery-low-section')).toBeNull();
+    expect(panel.querySelectorAll('.battery-chip')).toHaveLength(0);
+
+    const btn = panel.querySelector('a.battery-monitor-btn');
+    expect(btn).not.toBeNull();
+    expect(btn.href).toBe('https://cagoooo.github.io/ipad-battery-monitor/');
+    expect(btn.target).toBe('_blank');
+    expect(btn.rel).toContain('noopener');
+    expect(btn.textContent).toContain('iPad 電量監控站');
+  });
+
+  it('有低電量時僅顯示低電量機台標籤，不列出正常或過舊機台', () => {
+    const mixedDevices = [
+      { cart: 'STU3', slot: 1, battery: 95, reportedAt: '2026-12-03T09:30:00Z' },
+      { cart: 'STU3', slot: 2, battery: 15, reportedAt: '2026-12-03T09:30:00Z' },
+      { cart: 'STU3', slot: 5, battery: 38, reportedAt: '2026-12-03T09:30:00Z' },
+      { cart: 'STU3', slot: 9, battery: 80, reportedAt: '2026-11-28T09:30:00Z' },
+    ];
+    const panel = document.createElement('div');
+    panel.className = 'battery-panel';
+
+    render(panel, summarize({ ...baseData, devices: mixedDevices }, 'STU3', 28, now));
+
+    expect(panel.classList.contains('battery-panel--critical')).toBe(true);
+    expect(panel.querySelector('details')).toBeNull();
+    const chips = Array.from(panel.querySelectorAll('.battery-chip'));
+    expect(chips).toHaveLength(2);
+    expect(chips[0].textContent).toContain('2 號');
+    expect(chips[0].textContent).toContain('15%');
+    expect(chips[0].classList.contains('battery-chip--critical')).toBe(true);
+    expect(chips[1].textContent).toContain('5 號');
+    expect(chips[1].textContent).toContain('38%');
+    expect(chips[1].classList.contains('battery-chip--low')).toBe(true);
+    expect(panel.querySelector('a.battery-monitor-btn')).not.toBeNull();
+  });
+
+  it('僅有低電量但無急需充電機台時套用 warning 樣式', () => {
+    const devices = [
+      { cart: 'STU4', slot: 3, battery: 42, reportedAt: '2026-12-03T09:30:00Z' },
+      { cart: 'STU4', slot: 4, battery: 90, reportedAt: '2026-12-03T09:30:00Z' },
+    ];
+    const panel = document.createElement('div');
+    panel.className = 'battery-panel';
+
+    render(panel, summarize({ ...baseData, devices }, 'STU4', 28, now));
+
+    expect(panel.classList.contains('battery-panel--warning')).toBe(true);
+    expect(panel.querySelectorAll('.battery-chip')).toHaveLength(1);
+    expect(panel.querySelector('.battery-badge')?.textContent).toBe('低電量提醒');
   });
 });

@@ -4663,6 +4663,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initHistoryEventListeners();
     initBatchBooking();
     sortRoomDropdownByUsage();   // v2.40.0 V.2 場地常用置頂
+    window.batteryStatus?.update('mainBatteryStatus', document.getElementById('roomSelect')?.value);
     initKeyboardShortcuts();     // v2.40.0 V.1 鍵盤快捷鍵
     loadBookingsFromFirebase();
 });

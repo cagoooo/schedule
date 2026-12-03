@@ -6,11 +6,29 @@
         '六年級IPAD車(29台)': ['STU6', 29]
     };
     const source = 'https://cagoooo.github.io/ipad-battery-monitor/';
+    const svgNs = 'http://www.w3.org/2000/svg';
     const requests = new Map();
-    const time = value => {
+
+    const formatFullTime = value => {
         const date = new Date(value);
-        return value && Number.isFinite(date.getTime()) ? date.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false }) : '未知';
+        return value && Number.isFinite(date.getTime())
+            ? date.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false })
+            : '未知';
     };
+
+    const formatShortTime = value => {
+        const date = new Date(value);
+        if (!value || !Number.isFinite(date.getTime())) return '未知';
+        return date.toLocaleString('zh-TW', {
+            timeZone: 'Asia/Taipei',
+            month: 'numeric',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        });
+    };
+
     function describe(data, cart, expected, now = Date.now()) {
         if (!Array.isArray(data.devices)) throw new Error('資料格式錯誤');
         const hours = Number(data.thresholds?.staleHours) > 0 ? Number(data.thresholds.staleHours) : 72;
@@ -20,61 +38,221 @@
             const report = Date.parse(d.reportedAt);
             const stale = !Number.isFinite(report) || now - report > hours * 3600000 || report > now + 300000;
             const valid = typeof d.battery === 'number' && d.battery >= 0 && d.battery <= 100;
-            return { slot: d.slot, battery: valid ? d.battery : null, reportedAt: d.reportedAt, stale, level: stale || !valid ? 'unknown' : d.battery < critical ? 'critical' : d.battery < low ? 'low' : 'ok' };
+            return {
+                slot: d.slot,
+                battery: valid ? d.battery : null,
+                reportedAt: d.reportedAt,
+                stale,
+                level: stale || !valid ? 'unknown' : d.battery < critical ? 'critical' : d.battery < low ? 'low' : 'ok'
+            };
         }).sort((a, b) => (a.slot ?? 9999) - (b.slot ?? 9999));
-        return { devices, expected, low, staleHours: hours, generatedAt: data.generatedAt, oldSnapshot: !Number.isFinite(Date.parse(data.generatedAt)) || now - Date.parse(data.generatedAt) > 2 * 3600000 || Date.parse(data.generatedAt) > now + 300000 };
+
+        const lowDevices = devices.filter(d => d.level === 'low' || d.level === 'critical');
+        const criticalCount = devices.filter(d => d.level === 'critical').length;
+        const unknownCount = devices.filter(d => d.level === 'unknown').length;
+        const generatedMs = Date.parse(data.generatedAt);
+
+        return {
+            devices,
+            lowDevices,
+            criticalCount,
+            unknownCount,
+            expected,
+            low,
+            critical,
+            staleHours: hours,
+            generatedAt: data.generatedAt,
+            oldSnapshot: !Number.isFinite(generatedMs) || now - generatedMs > 2 * 3600000 || generatedMs > now + 300000
+        };
     }
+
     function add(parent, tag, text, cls) {
         const el = document.createElement(tag);
         if (cls) el.className = cls;
-        el.textContent = text;
+        if (text != null) el.textContent = text;
         parent.appendChild(el);
         return el;
     }
+
+    function createSvgIcon(viewBox, width, height, cls, shapes) {
+        const svg = document.createElementNS(svgNs, 'svg');
+        svg.setAttribute('viewBox', viewBox);
+        svg.setAttribute('width', String(width));
+        svg.setAttribute('height', String(height));
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        if (cls) svg.setAttribute('class', cls);
+        shapes.forEach(([tag, attrs]) => {
+            const node = document.createElementNS(svgNs, tag);
+            Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+            svg.appendChild(node);
+        });
+        return svg;
+    }
+
+    function createMonitorButton() {
+        const link = document.createElement('a');
+        link.className = 'battery-monitor-btn';
+        link.href = source;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.title = '另開新分頁前往 iPad 電量監控站查看每台詳細電量';
+
+        const batteryIcon = createSvgIcon('0 0 24 24', 16, 16, 'battery-monitor-btn__icon', [
+            ['rect', { x: 2, y: 7, width: 16, height: 10, rx: 2, ry: 2 }],
+            ['line', { x1: 22, y1: 11, x2: 22, y2: 13 }],
+            ['line', { x1: 6, y1: 11, x2: 6, y2: 13 }],
+            ['line', { x1: 10, y1: 11, x2: 10, y2: 13 }]
+        ]);
+        const label = document.createElement('span');
+        label.className = 'battery-monitor-btn__label';
+        label.textContent = '前往 iPad 電量監控站';
+
+        const arrowIcon = createSvgIcon('0 0 24 24', 14, 14, 'battery-monitor-btn__arrow', [
+            ['path', { d: 'M7 17L17 7' }],
+            ['polyline', { points: '8 7 17 7 17 16' }]
+        ]);
+
+        link.append(batteryIcon, label, arrowIcon);
+        return link;
+    }
+
+    function setPanelVariant(panel, variant) {
+        panel.classList.remove(
+            'battery-panel--ok',
+            'battery-panel--warning',
+            'battery-panel--critical',
+            'battery-panel--muted'
+        );
+        panel.classList.add(`battery-panel--${variant}`);
+    }
+
     function render(panel, result) {
         panel.replaceChildren();
-        const { devices, expected, low, staleHours } = result;
-        add(panel, 'strong', '🔋 這台平板車的電量');
-        if (!devices.length) add(panel, 'p', '目前找不到這台車的電量資料，請至電量系統確認。');
-        else {
-            const lowCount = devices.filter(d => d.level === 'low' || d.level === 'critical').length;
-            const unknown = devices.filter(d => d.level === 'unknown').length;
-            add(panel, 'p', `已找到 ${devices.length} 台（預約系統列 ${expected} 台）・低於 ${low}% ${lowCount} 台・資料過舊或無電量 ${unknown} 台`);
-            if (devices.length !== expected) add(panel, 'p', '台數與預約系統不同，請確認設備清單。', 'battery-warning');
-            const details = document.createElement('details');
-            details.open = panel.id === 'modalBatteryStatus';
-            add(details, 'summary', '查看每台平板電量與回報時間');
-            const grid = document.createElement('div'); grid.className = 'battery-grid';
-            devices.forEach(d => {
-                const cell = add(grid, 'div', `${d.slot != null ? d.slot + ' 號' : '未編號'}：${d.battery == null ? '未知' : d.battery + '%'}${d.stale ? '（舊）' : ''}`, `battery-cell battery-${d.level}`);
-                cell.title = `電量回報：${time(d.reportedAt)}${d.stale ? '（資料過舊或時間未知）' : ''}`;
-                add(cell, 'small', `回報 ${time(d.reportedAt)}`);
-            });
-            details.appendChild(grid); panel.appendChild(details);
+        const { devices, expected, low, critical, staleHours } = result;
+        const lowDevices = Array.isArray(result.lowDevices)
+            ? result.lowDevices
+            : devices.filter(d => d.level === 'low' || d.level === 'critical');
+        const criticalCount = typeof result.criticalCount === 'number'
+            ? result.criticalCount
+            : lowDevices.filter(d => d.level === 'critical').length;
+        const unknownCount = typeof result.unknownCount === 'number'
+            ? result.unknownCount
+            : devices.filter(d => d.level === 'unknown').length;
+
+        const hasDevices = devices.length > 0;
+        const hasLow = lowDevices.length > 0;
+        const variant = !hasDevices
+            ? 'muted'
+            : criticalCount > 0
+                ? 'critical'
+                : hasLow
+                    ? 'warning'
+                    : 'ok';
+        setPanelVariant(panel, variant);
+
+        const header = add(panel, 'div', null, 'battery-header');
+        const info = add(header, 'div', null, 'battery-info');
+        const titleRow = add(info, 'div', null, 'battery-title-row');
+
+        const badgeText = !hasDevices
+            ? '查無資料'
+            : criticalCount > 0
+                ? '急需充電'
+                : hasLow
+                    ? '低電量提醒'
+                    : '電量正常';
+        add(titleRow, 'span', badgeText, `battery-badge battery-badge--${variant}`);
+
+        let headlineText;
+        if (!hasDevices) {
+            headlineText = '目前找不到這台平板車的電量資料';
+        } else if (!hasLow) {
+            headlineText = unknownCount > 0
+                ? `共 ${devices.length} 台，無低電量（另有 ${unknownCount} 台過舊或未回報）`
+                : `共 ${devices.length} 台，皆高於 ${low}%`;
+        } else if (criticalCount > 0) {
+            headlineText = `有 ${lowDevices.length} 台低於 ${low}%（含 ${criticalCount} 台低於 ${critical}%）`;
+        } else {
+            headlineText = `有 ${lowDevices.length} 台低於 ${low}%`;
         }
-        add(panel, 'p', `資料彙整：${time(result.generatedAt)}${result.oldSnapshot ? '（超過 2 小時或時間異常，請留意）' : ''}。電量為各平板上次回報，超過 ${staleHours} 小時標為舊資料。`, result.oldSnapshot ? 'battery-warning' : 'battery-note');
-        const a = add(panel, 'a', '開啟電量監控站'); a.href = source; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        add(titleRow, 'strong', headlineText, 'battery-headline');
+
+        const metaParts = [`更新 ${formatShortTime(result.generatedAt)}`];
+        if (result.oldSnapshot) metaParts.push('資料超過 2 小時，請留意');
+        if (hasDevices && devices.length !== expected) {
+            metaParts.push(`系統列 ${expected} 台`);
+        }
+        if (hasLow && unknownCount > 0) {
+            metaParts.push(`另有 ${unknownCount} 台過舊或未回報`);
+        }
+        const meta = add(info, 'p', metaParts.join(' · '), result.oldSnapshot ? 'battery-meta battery-meta--warn' : 'battery-meta');
+        meta.title = `資料彙整：${formatFullTime(result.generatedAt)}（超過 ${staleHours} 小時標為舊資料）`;
+
+        const actions = add(header, 'div', null, 'battery-actions');
+        actions.appendChild(createMonitorButton());
+
+        if (hasLow) {
+            const lowSection = add(panel, 'div', null, 'battery-low-section');
+            add(lowSection, 'span', '低電量機台：', 'battery-low-label');
+            const chipList = add(lowSection, 'div', null, 'battery-low-list');
+            lowDevices.forEach(d => {
+                const chip = add(chipList, 'span', null, `battery-chip battery-chip--${d.level}`);
+                const slotText = d.slot != null ? `${d.slot} 號` : '未編號';
+                add(chip, 'span', slotText, 'battery-chip__slot');
+                add(chip, 'strong', `${d.battery}%`, 'battery-chip__pct');
+                chip.title = `${slotText}平板電量 ${d.battery}%（回報 ${formatFullTime(d.reportedAt)}）`;
+            });
+        }
     }
+
+    function renderCompactState(panel, badgeText, messageText) {
+        panel.replaceChildren();
+        setPanelVariant(panel, 'muted');
+        const header = add(panel, 'div', null, 'battery-header');
+        const info = add(header, 'div', null, 'battery-info');
+        const titleRow = add(info, 'div', null, 'battery-title-row');
+        add(titleRow, 'span', badgeText, 'battery-badge battery-badge--muted');
+        add(titleRow, 'strong', messageText, 'battery-headline');
+        const actions = add(header, 'div', null, 'battery-actions');
+        actions.appendChild(createMonitorButton());
+    }
+
     async function update(id, room) {
         const panel = document.getElementById(id);
         if (!panel) return;
-        const request = (requests.get(id) || 0) + 1; requests.set(id, request);
+        const request = (requests.get(id) || 0) + 1;
+        requests.set(id, request);
         const cart = carts[room];
-        if (!cart) { panel.hidden = true; panel.replaceChildren(); return; }
-        panel.hidden = false; panel.replaceChildren(); add(panel, 'p', '🔋 正在讀取這台平板車的電量…');
+        if (!cart) {
+            panel.hidden = true;
+            panel.replaceChildren();
+            return;
+        }
+        panel.hidden = false;
+        renderCompactState(panel, '讀取中', '正在讀取這台平板車的電量…');
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 12000);
         try {
-            const response = await fetch(`${source}data.json?t=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
+            const response = await fetch(`${source}data.json?t=${Date.now()}`, {
+                cache: 'no-store',
+                signal: controller.signal
+            });
             if (!response.ok) throw new Error('讀取失敗');
             const data = await response.json();
             if (requests.get(id) === request) render(panel, describe(data, ...cart));
         } catch (error) {
             if (requests.get(id) !== request) return;
-            panel.replaceChildren(); add(panel, 'p', '🔋 目前無法讀取電量，仍可繼續預約。');
-            const link = add(panel, 'a', '開啟電量監控站'); link.href = source; link.target = '_blank'; link.rel = 'noopener noreferrer';
-        } finally { clearTimeout(timer); }
+            renderCompactState(panel, '暫無連線', '目前無法讀取即時電量，仍可正常預約');
+        } finally {
+            clearTimeout(timer);
+        }
     }
+
     if (typeof window !== 'undefined') window.batteryStatus = { update };
-    if (typeof module !== 'undefined') module.exports = { describe };
+    if (typeof module !== 'undefined') module.exports = { describe, render };
 })();
