@@ -13,7 +13,7 @@
     "@playwright/test": "^1.61.1",
     "firebase": "^13.0.0",
     "jsdom": "^29.1.1",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.13.6",
