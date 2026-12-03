@@ -1,7 +1,7 @@
-// Service Worker v2.60.9 - 預約成功的撤銷提示改成卡片式
+// Service Worker v2.60.10 - 錯誤監控過濾無細節的 Script error
 const CACHE_PREFIX = 'booking-system-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.60.9';
-const APP_VERSION = 'v2.60.9';
+const CACHE_NAME = CACHE_PREFIX + 'v2.60.10';
+const APP_VERSION = 'v2.60.10';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

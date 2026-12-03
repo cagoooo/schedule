@@ -4,6 +4,14 @@
 
 ---
 
+## 🔔 v2.60.10 (2026-12-03) - 錯誤監控過濾無細節的 Script error
+
+- 起因：Sentry SCHEDULE-4（12/3 08:52，iPhone Safari，1 次、無堆疊、無麵包屑），訊息只有「Script error.」
+- 原因：跨網域載入的腳本（Firebase compat 沒加 crossorigin、或 App 內建瀏覽器注入的腳本）出錯時，瀏覽器基於安全只給這句，無法追查
+- `index.html`：`ignoreErrors` 加 `/^Script error\.?$/`；三支 `www.gstatic.com/firebasejs` 腳本加 `crossorigin="anonymous"`（gstatic 回 `Access-Control-Allow-Origin: *`），之後 Firebase 出錯能看到完整訊息，SW 也能快取（原本是 opaque 回應不快取）
+
+---
+
 ## 🔔 v2.60.9 (2026-11-27) - 預約成功的撤銷提示改成卡片式
 
 - 問題：Toast 用 `left:50% + translateX(-50%)`，寬度最多只有半個螢幕，手機上「預約成功！」擠成兩行，加上 999px 膠囊圓角變成一團，還壓到右下角聊天按鈕
