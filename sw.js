@@ -1,7 +1,7 @@
-// Service Worker v2.60.13 - 切換平板車自動捲動改為連同電量區塊一併帶入視野
+// Service Worker v2.60.14 - 切換平板車自動捲動改為連同電量區塊一併帶入視野
 const CACHE_PREFIX = 'booking-system-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.60.13';
-const APP_VERSION = 'v2.60.13';
+const CACHE_NAME = CACHE_PREFIX + 'v2.60.14';
+const APP_VERSION = 'v2.60.14';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -12,6 +12,11 @@ const ASSETS_TO_CACHE = [
     './recurring-cancel.js',
     './config.js',
     './favicon.png',
+    './favicon-32.png',
+    './favicon.ico',
+    './apple-touch-icon.png',
+    './icon-192.png',
+    './icon-512.png',
     './manifest.json',
     'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap',
 ];
