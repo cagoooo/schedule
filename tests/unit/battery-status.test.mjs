@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRequire } from 'node:module';
+import { loadApp } from './app-loader.mjs';
 const require = createRequire(import.meta.url);
 const { describe: summarize, render } = require('../../battery-status.js');
 
@@ -105,5 +106,56 @@ describe('平板車電量精簡版面渲染', () => {
     expect(panel.classList.contains('battery-panel--warning')).toBe(true);
     expect(panel.querySelectorAll('.battery-chip')).toHaveLength(1);
     expect(panel.querySelector('.battery-badge')?.textContent).toBe('低電量提醒');
+  });
+});
+
+describe('切換平板車後的自動捲動定位', () => {
+  const { getCalendarScrollTarget, scrollToCalendar } = loadApp();
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+  });
+
+  it('電量區塊顯示時，捲動目標應指向 #mainBatteryStatus 以同時呈現電量與日曆', () => {
+    document.body.innerHTML = `
+      <header class="header"></header>
+      <div id="mainBatteryStatus" class="battery-panel"></div>
+      <section class="calendar-container"></section>
+    `;
+    const batteryPanel = document.getElementById('mainBatteryStatus');
+    const calendar = document.querySelector('.calendar-container');
+    batteryPanel.scrollIntoView = vi.fn();
+    calendar.scrollIntoView = vi.fn();
+
+    expect(getCalendarScrollTarget()).toBe(batteryPanel);
+
+    vi.useFakeTimers();
+    scrollToCalendar(0);
+    vi.runAllTimers();
+
+    expect(batteryPanel.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(calendar.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('非平板車（電量區塊隱藏）時，捲動目標維持 .calendar-container', () => {
+    document.body.innerHTML = `
+      <header class="header"></header>
+      <div id="mainBatteryStatus" class="battery-panel" hidden></div>
+      <section class="calendar-container"></section>
+    `;
+    const batteryPanel = document.getElementById('mainBatteryStatus');
+    const calendar = document.querySelector('.calendar-container');
+    batteryPanel.scrollIntoView = vi.fn();
+    calendar.scrollIntoView = vi.fn();
+
+    expect(getCalendarScrollTarget()).toBe(calendar);
+
+    vi.useFakeTimers();
+    scrollToCalendar(0);
+    vi.runAllTimers();
+
+    expect(calendar.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(batteryPanel.scrollIntoView).not.toHaveBeenCalled();
   });
 });

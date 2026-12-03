@@ -1,7 +1,7 @@
-// Service Worker v2.60.12 - 平板車電量精簡顯示（僅低電量顯示機台）與監控站跳轉按鈕優化
+// Service Worker v2.60.13 - 切換平板車自動捲動改為連同電量區塊一併帶入視野
 const CACHE_PREFIX = 'booking-system-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.60.12';
-const APP_VERSION = 'v2.60.12';
+const CACHE_NAME = CACHE_PREFIX + 'v2.60.13';
+const APP_VERSION = 'v2.60.13';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

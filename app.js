@@ -5050,25 +5050,35 @@ function checkSuggestionPeriod(periodId) {
     }
 }
 /**
- * 輔助：捲動至日曆區域
+ * 輔助：取得主畫面捲動目標（平板車電量條顯示中時優先帶到電量條，讓老師同時看見電量與預約日曆）
+ */
+function getCalendarScrollTarget() {
+    const batteryPanel = document.getElementById('mainBatteryStatus');
+    if (batteryPanel && !batteryPanel.hidden) {
+        return batteryPanel;
+    }
+    return document.querySelector('.calendar-container');
+}
+
+/**
+ * 輔助：捲動至日曆區域（若目前場地有顯示電量條，連同電量條一起帶進畫面頂端）
  */
 function scrollToCalendar(delay = 300) {
-    const calendarContainer = document.querySelector('.calendar-container');
-    if (calendarContainer) {
-        setTimeout(() => {
-            // v2.59.6: 頁首是 sticky 且手機登入後高度會變, 捲動前才量, 避免週次導覽被蓋住
-            const headerHeight = document.querySelector('.header')?.offsetHeight || 0;
-            calendarContainer.style.scrollMarginTop = `${headerHeight + 12}px`;
-            calendarContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, delay);
-    }
+    setTimeout(() => {
+        const target = getCalendarScrollTarget();
+        if (!target) return;
+        // v2.59.6: 頁首是 sticky 且手機登入後高度會變, 捲動前才量, 避免電量條或週次導覽被蓋住
+        const headerHeight = document.querySelector('.header')?.offsetHeight || 0;
+        target.style.scrollMarginTop = `${headerHeight + 12}px`;
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, delay);
 }
 
 /**
  * v2.60.6: 切換場地後帶到「今天」
- * - 先捲到日曆頂端 (讀取遮罩立即可見, 使用者知道有反應)
- * - 資料到齊後: 手機直排週曆 → 捲到今天那一格; 可左右滑的週曆 → 把今天那一欄滑進畫面
- * - 今天不在目前顯示的週次 / 月曆模式 / 讀取失敗 → 維持停在日曆頂端
+ * - 先捲到日曆頂端（平板車則連同電量條一起帶進頂端，讓老師立刻看見電量狀態）
+ * - 資料到齊後: 手機直排週曆 → 無電量條時捲到今天那一格，有電量條時維持停在電量條處; 可左右滑的週曆 → 把今天那一欄滑進畫面
+ * - 今天不在目前顯示的週次 / 月曆模式 / 讀取失敗 → 維持停在頂端目標
  */
 let scrollToTodayRequest = 0;
 async function scrollCalendarToToday() {
@@ -5088,6 +5098,9 @@ async function scrollCalendarToToday() {
         if (requestId !== scrollToTodayRequest) return;
         const isStacked = getComputedStyle(grid).flexDirection === 'column';
         if (isStacked) {
+            // v2.60.13: 選到平板車時保留停在電量條位置，避免手機自動捲過電量區塊
+            const batteryPanel = document.getElementById('mainBatteryStatus');
+            if (batteryPanel && !batteryPanel.hidden) return;
             const headerHeight = document.querySelector('.header')?.offsetHeight || 0;
             todayEl.style.scrollMarginTop = `${headerHeight + 12}px`;
             todayEl.scrollIntoView({ behavior: 'smooth', block: 'start' });

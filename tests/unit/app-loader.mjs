@@ -42,6 +42,7 @@ const EXPORT_NAMES = [
     'formatTrailValue',
     'getDeviceId',
     'buildLinePrefillUrl', 'buildLineQrUrl',
+    'getCalendarScrollTarget', 'scrollToCalendar',
 ];
 
 let cached = null;
