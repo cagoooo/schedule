@@ -1,7 +1,7 @@
-// Service Worker v2.60.17 - 切換平板車自動捲動改為連同電量區塊一併帶入視野
+// Service Worker v2.60.18 - 前台預約者姓名去識別化顯示
 const CACHE_PREFIX = 'booking-system-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.60.17';
-const APP_VERSION = 'v2.60.17';
+const CACHE_NAME = CACHE_PREFIX + 'v2.60.18';
+const APP_VERSION = 'v2.60.18';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

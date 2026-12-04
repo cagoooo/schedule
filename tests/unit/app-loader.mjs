@@ -43,6 +43,7 @@ const EXPORT_NAMES = [
     'getDeviceId',
     'buildLinePrefillUrl', 'buildLineQrUrl',
     'getCalendarScrollTarget', 'scrollToCalendar',
+    'maskBookerName',
 ];
 
 let cached = null;

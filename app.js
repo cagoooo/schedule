@@ -294,6 +294,68 @@ function isSameDay(date1, date2) {
     return formatDate(date1) === formatDate(date2);
 }
 
+const BOOKER_PRESERVE_EXACT = new Set(['未知', '其他使用者', '行政', '科任', '社團', '辦公室']);
+const BOOKER_TITLE_SUFFIX_RE = /^(.*?)(老師|導師|主任|組長|校長|教練|護理師|營養師|幹事|先生|小姐|阿姨|志工)$/;
+const BOOKER_UNIT_SUFFIX_RE = /(處|室|組|班|年級|中心|館|隊|團|園|會)$/;
+const BOOKER_CLASS_CODE_RE = /^(?:[0-9\-]+|[一二三四五六]年?[甲乙丙丁戊己庚辛])$/;
+const BOOKER_ASCII_WORD_RE = /^[A-Za-z]+$/;
+
+function maskSingleBookerToken(token) {
+    if (!token) return token;
+    if (BOOKER_PRESERVE_EXACT.has(token) || BOOKER_CLASS_CODE_RE.test(token)) {
+        return token;
+    }
+    if (token.length >= 2 && BOOKER_UNIT_SUFFIX_RE.test(token)) {
+        return token;
+    }
+
+    // 處理數字前綴或後綴緊黏姓名的寫法（例：301黃大楊 → 301黃O楊）
+    const affixesMatch = token.match(/^([0-9\-]+)?(.+?)([0-9\-]+)?$/);
+    if (affixesMatch && (affixesMatch[1] || affixesMatch[3])) {
+        const prefix = affixesMatch[1] || '';
+        const core = affixesMatch[2] || '';
+        const suffix = affixesMatch[3] || '';
+        if (core && core !== token) {
+            return `${prefix}${maskSingleBookerToken(core)}${suffix}`;
+        }
+    }
+
+    // 處理稱謂後綴（例：黃老師 → 黃老師；黃大楊老師 → 黃O楊老師）
+    const titleMatch = token.match(BOOKER_TITLE_SUFFIX_RE);
+    if (titleMatch && titleMatch[1] && titleMatch[1] !== token) {
+        return `${maskSingleBookerToken(titleMatch[1])}${titleMatch[2]}`;
+    }
+
+    const chars = Array.from(token);
+    if (chars.length <= 1) return token;
+
+    if (BOOKER_ASCII_WORD_RE.test(token)) {
+        if (chars.length === 2) return `${chars[0]}*`;
+        return `${chars[0]}${'*'.repeat(chars.length - 2)}${chars[chars.length - 1]}`;
+    }
+
+    if (chars.length === 2) {
+        return `${chars[0]}O`;
+    }
+    return `${chars[0]}${'O'.repeat(chars.length - 2)}${chars[chars.length - 1]}`;
+}
+
+/**
+ * 預約者姓名去識別化（前台公開顯示用；資料庫仍保留原名供管理員核對）
+ * 範例：黃大楊 → 黃O楊、黃楊 → 黃O、歐陽小明 → 歐OO明、教務處 → 教務處
+ */
+function maskBookerName(rawName) {
+    if (rawName === null || rawName === undefined) return '';
+    const trimmed = String(rawName).trim();
+    if (!trimmed) return '';
+    if (BOOKER_PRESERVE_EXACT.has(trimmed)) return trimmed;
+
+    return trimmed
+        .split(/([\s、,，/+&()（）\[\]【】]+)/)
+        .map((part, idx) => (idx % 2 === 1 ? part : maskSingleBookerToken(part)))
+        .join('');
+}
+
 /**
  * 取得日期的週幾（中文）
  */
@@ -1018,9 +1080,10 @@ function renderCalendar() {
             if (booking) {
                 const cardEl = document.createElement('div');
                 cardEl.className = 'booking-card';
+                const displayBooker = escapeHtml(maskBookerName(booking.booker));
                 cardEl.innerHTML = `
                     <span class="booking-period">${period.name}</span>
-                    <span class="booking-name">${booking.booker}</span>
+                    <span class="booking-name">${displayBooker}</span>
                 `;
                 cardEl.title = `預約理由：${booking.reason || '無'}`;
                 cardEl.addEventListener('click', () => showBookingDetail(booking, period));
@@ -1187,10 +1250,11 @@ function renderMonthCalendar() {
             const maxDisplay = 3;
             displayItems.slice(0, maxDisplay).forEach(item => {
                 const hue = hueFromName(item.booker);
+                const displayBooker = escapeHtml(maskBookerName(item.booker));
                 bookingsHtml += `
-                    <div class="month-booking-item" style="--bk-hue:${hue}" title="${item.fullPeriodName} - ${item.booker}">
+                    <div class="month-booking-item" style="--bk-hue:${hue}" title="${item.fullPeriodName} - ${displayBooker}">
                         <span class="mb-period">${item.periodName}</span>
-                        <span class="mb-booker">${item.booker}</span>
+                        <span class="mb-booker">${displayBooker}</span>
                     </div>
                 `;
             });
@@ -1267,7 +1331,7 @@ function ensureMonthDayTooltip() {
 function showMonthDayTooltip(anchorEl, dateStr, items) {
     const tip = ensureMonthDayTooltip();
     const lines = items.map(it =>
-        `<div class="mdt-row"><span class="mdt-period">${it.fullPeriodName}</span><span class="mdt-booker">${it.booker}</span></div>`
+        `<div class="mdt-row"><span class="mdt-period">${it.fullPeriodName}</span><span class="mdt-booker">${escapeHtml(maskBookerName(it.booker))}</span></div>`
     ).join('');
     tip.innerHTML = `
         <div class="mdt-header">📅 ${dateStr} <span class="mdt-count">(${items.length} 筆)</span></div>
@@ -1368,8 +1432,9 @@ function renderPeriodCheckboxes(date, unavailableForBooking = unavailableSlots) 
         const isUnavailable = isSlotUnavailable(dateObj, period.id, unavailableForBooking);
 
         const isDisabled = isBooked || isUnavailable;
-        const statusTip = isUnavailable ? '固定不開放時段' : (isBooked ? `已被 ${booker} 預約` : '可預約');
-        const safeBooker = escapeHtml(booker || '其他使用者');
+        const maskedBooker = maskBookerName(booker);
+        const statusTip = isUnavailable ? '固定不開放時段' : (isBooked ? `已被 ${maskedBooker || '其他使用者'} 預約` : '可預約');
+        const safeBooker = escapeHtml(maskedBooker || '其他使用者');
 
         const checkboxEl = document.createElement('div');
         checkboxEl.className = [
@@ -1605,8 +1670,12 @@ async function quickRebook(booking) {
             : null;
         await openBookingModal(newDateStr, bookingRoom);
 
-        // 預填欄位
-        document.getElementById('bookerName').value = booking.booker || '';
+        // 預填欄位（僅管理員或原裝置本人帶入原預約人姓名，避免點別人的預約時洩漏全名）
+        const isOwnBooking = !!(booking.deviceId && booking.deviceId === getDeviceId());
+        const canPrefillBooker = isAdminAccount(currentUser) || isOwnBooking;
+        document.getElementById('bookerName').value = canPrefillBooker
+            ? (booking.booker || '')
+            : (localStorage.getItem('lastBookerName') || '');
         document.getElementById('bookingReason').value = booking.reason || '';
 
         // 勾選相同節次（已被預約的節次將維持 disabled）
@@ -1737,7 +1806,7 @@ async function submitBooking() {
                 for (const periodId of selectedPeriods) {
                     if (booking.periods.includes(periodId)) {
                         const period = PERIODS.find(p => p.id === periodId);
-                        showToast(`${dateStr} ${period.name} 已被 ${booking.booker} 預約`, 'error');
+                        showToast(`${dateStr} ${period.name} 已被 ${maskBookerName(booking.booker) || '其他使用者'} 預約`, 'error');
                         throw new Error('衝突');
                     }
                 }
@@ -1854,11 +1923,11 @@ function showBookingDetail(booking, period) {
         </div>
         <div class="info-item">
             <strong>預約者：</strong>
-            <span>${booking.booker}</span>
+            <span>${escapeHtml(maskBookerName(booking.booker))}</span>
         </div>
         <div class="info-item">
             <strong>理由：</strong>
-            <span>${booking.reason || '無'}</span>
+            <span>${escapeHtml(booking.reason || '無')}</span>
         </div>
     `;
 
@@ -3091,6 +3160,8 @@ async function executeExport(archive = false) {
         const summaryByMonth = {};
         let summaryTotalPeriods = 0;
 
+        const isAdminExport = isAdminAccount(currentUser);
+
         snapshot.forEach(doc => {
             const data = doc.data();
 
@@ -3115,13 +3186,15 @@ async function executeExport(archive = false) {
             };
 
             const roomName = (data.room && data.room !== '未知場地') ? data.room : '禮堂';
+            const rawBooker = data.booker || '未知';
+            const exportBooker = isAdminExport ? rawBooker : maskBookerName(rawBooker);
 
             const row = [
                 escape(doc.id),
                 escape(data.date),
                 escape(roomName),
                 escape(periodsStr),
-                escape(data.booker || '未知'),
+                escape(exportBooker),
                 escape(data.reason || '無'),
                 escape(createdAt),
                 escape(data.deviceId || 'Unknown'),
@@ -3144,7 +3217,7 @@ async function executeExport(archive = false) {
                     date: data.date || '',
                     room: roomName,
                     periods: data.periods || [],
-                    booker: data.booker || '未知',
+                    booker: exportBooker,
                     reason: data.reason || '',
                     createdAt: data.createdAt ? data.createdAt.toDate().toISOString() : null,
                     deviceId: data.deviceId || null
@@ -3433,11 +3506,12 @@ function renderBookerBarChart(bookerStats) {
     const maxValue = sorted[0][1];
 
     chart.innerHTML = sorted.map(([name, count], i) => {
+        const displayName = escapeHtml(maskBookerName(name));
         const percent = (count / maxValue) * 100;
         return `
             <div class="bar-item">
                 <div class="bar-info">
-                    <span class="bar-label" title="${name}">${name}</span>
+                    <span class="bar-label" title="${displayName}">${displayName}</span>
                     <span class="bar-value">${count} 節</span>
                 </div>
                 <div class="bar-container">
@@ -3572,10 +3646,13 @@ async function executeAdvancedSearch() {
                 }
             }
 
-            // 關鍵字篩選（同時搜尋姓名與理由）
+            // 關鍵字篩選（同時搜尋原名、去識別化姓名與理由）
             if (searchInput) {
                 const keyword = searchInput.toLowerCase();
-                const matchBooker = booking.booker && booking.booker.toLowerCase().includes(keyword);
+                const matchBooker = booking.booker && (
+                    booking.booker.toLowerCase().includes(keyword)
+                    || maskBookerName(booking.booker).toLowerCase().includes(keyword)
+                );
                 const matchReason = booking.reason && booking.reason.toLowerCase().includes(keyword);
 
                 if (!matchBooker && !matchReason) {
@@ -3859,8 +3936,9 @@ function createBookingItemHTML(booking, options = {}) {
         return text.replace(regex, '<span class="highlight">$1</span>');
     };
 
-    const bookerDisplay = highlight(booking.booker, searchTerm);
-    const reasonDisplay = highlight(booking.reason, searchTerm);
+    const maskedBooker = maskBookerName(booking.booker);
+    const bookerDisplay = highlight(escapeHtml(maskedBooker), escapeHtml(searchTerm));
+    const reasonDisplay = highlight(escapeHtml(booking.reason), escapeHtml(searchTerm));
 
     let deleteBtnHTML = '';
     if (showDeleteBtn) {
@@ -5184,8 +5262,10 @@ function generateMonthlyReport() {
     });
 
     report += `\n👤 活躍預約者 Top 5:\n`;
+    const isAdminReport = isAdminAccount(currentUser);
     sortedUsers.forEach(([user, count]) => {
-        report += `- ${user}: ${count} 次\n`;
+        const displayUser = isAdminReport ? user : maskBookerName(user);
+        report += `- ${displayUser}: ${count} 次\n`;
     });
 
     // 下載報告
