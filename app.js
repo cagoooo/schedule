@@ -628,7 +628,7 @@ function reloadCurrentCalendar(forceRefresh = true) {
 /**
  * 從 Firestore 載入預約資料
  */
-async function loadBookingsFromFirebase(forceRefresh = false) {
+async function loadBookingsFromFirebase(forceRefresh = false, options = {}) {
     const seq = ++calendarLoadSeq;
     const isStale = () => seq !== calendarLoadSeq;
 
@@ -708,7 +708,7 @@ async function loadBookingsFromFirebase(forceRefresh = false) {
         if (isStale()) return;
         console.error('載入預約資料失敗:', error);
         setCalendarLoading('error', room);
-        showToast('載入資料失敗，請重新讀取', 'error');
+        if (!options.suppressErrorToast) showToast('載入資料失敗，請重新讀取', 'error');
     }
 }
 
@@ -1630,6 +1630,9 @@ async function quickRebook(booking) {
  * 提交預約
  */
 async function submitBooking() {
+    const submitBtn = document.getElementById('btnModalSubmit');
+    if (submitBtn.disabled) return;
+
     // Rate Limiting 檢查
     const rateCheck = checkRateLimit();
     if (!rateCheck.allowed) {
@@ -1693,35 +1696,36 @@ async function submitBooking() {
         }
     }
 
-    // 以預約彈窗選定的場地重新讀取設定，避免沿用主畫面或上一個場地的鎖定集合。
-    const bookingUnavailableSlots = await fetchRoomSlots(room);
-    bookingModalUnavailableSlots = bookingUnavailableSlots;
+    // 第一個非同步步驟前就鎖住按鈕，避免連點重複送出。
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>處理中...</span>';
+    let committed = false;
 
-    // 檢查所有日期的固定不開放時段
-    for (const dateStr of datesToBook) {
-        const dateObj = parseDate(dateStr);
-        for (const periodId of selectedPeriods) {
-            if (isSlotUnavailable(dateObj, periodId, bookingUnavailableSlots)) {
-                showToast(`${dateStr} 的 ${PERIODS.find(p => p.id === periodId).name} 為固定禁排時段`, 'error');
+    try {
+        // 以預約彈窗選定的場地重新讀取設定，避免沿用主畫面或上一個場地的鎖定集合。
+        const bookingUnavailableSlots = await fetchRoomSlots(room);
+        bookingModalUnavailableSlots = bookingUnavailableSlots;
+
+        // 檢查所有日期的固定不開放時段
+        for (const dateStr of datesToBook) {
+            const dateObj = parseDate(dateStr);
+            for (const periodId of selectedPeriods) {
+                if (isSlotUnavailable(dateObj, periodId, bookingUnavailableSlots)) {
+                    showToast(`${dateStr} 的 ${PERIODS.find(p => p.id === periodId).name} 為固定禁排時段`, 'error');
+                    return;
+                }
+            }
+        }
+
+        // v2.41.0 (M.1): 公告鎖定檢查 — 若任一日期該場地有 lockBookings 公告，禁止預約
+        for (const dateStr of datesToBook) {
+            if (isRoomLockedByAnnouncement(room, dateStr)) {
+                const lockedAnn = getActiveAnnouncements(room, dateStr).find(a => a.lockBookings);
+                showToast(`🔒 ${dateStr} ${room} 已被公告鎖定：${lockedAnn?.message || '請見公告 banner'}`, 'error');
                 return;
             }
         }
-    }
 
-    // v2.41.0 (M.1): 公告鎖定檢查 — 若任一日期該場地有 lockBookings 公告，禁止預約
-    for (const dateStr of datesToBook) {
-        if (isRoomLockedByAnnouncement(room, dateStr)) {
-            const lockedAnn = getActiveAnnouncements(room, dateStr).find(a => a.lockBookings);
-            showToast(`🔒 ${dateStr} ${room} 已被公告鎖定：${lockedAnn?.message || '請見公告 banner'}`, 'error');
-            return;
-        }
-    }
-
-    const submitBtn = document.getElementById('btnModalSubmit');
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span>處理中...</span>';
-
-    try {
         for (const dateStr of datesToBook) {
             const snapshot = await bookingsCollection
                 .where('date', '==', dateStr)
@@ -1762,7 +1766,8 @@ async function submitBooking() {
             batch.set(docRef, docData);
         }
         await batch.commit();
-        recordBooking(); // 記錄本次預約用於 Rate Limiting
+        committed = true;
+        try { recordBooking(); } catch (e) { console.warn("預約已成功，無法記錄本機速率限制", e); }
 
         // v2.40.0: V.2 累積該場地使用次數供「常用置頂」排序
         try { incrementRoomUsage(room); } catch (e) { /* silent */ }
@@ -1785,7 +1790,8 @@ async function submitBooking() {
             updateSelectedDatesDisplay();
         }
 
-        await loadBookingsFromFirebase(true);
+        // 先在彈窗仍開啟時啟動重讀，保留彈窗所選場地；成功提示不再等待日曆。
+        const refresh = loadBookingsFromFirebase(true, { suppressErrorToast: true });
         closeBookingModal();
 
         const msg = datesToBook.length > 1
@@ -1801,11 +1807,13 @@ async function submitBooking() {
                 onClick: () => undoRecentBookings(createdRefs.map(r => r.id))
             }
         });
+        // 日曆讀取有自己的錯誤遮罩；不得把已寫入的預約誤報為失敗。
+        refresh.catch(error => console.error('預約後日曆更新失敗:', error));
 
     } catch (error) {
         if (error.message !== '衝突') {
-            console.error('預約失敗:', error);
-            showToast('預約失敗，請稍後再試', 'error');
+            console.error(committed ? '預約已送出，但後續處理失敗:' : '預約失敗:', error);
+            showToast(committed ? '預約已成功，日曆更新失敗，請重新整理' : '預約失敗，請稍後再試', committed ? 'warning' : 'error');
         }
     } finally {
         submitBtn.disabled = false;
