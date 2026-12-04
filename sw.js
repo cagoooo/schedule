@@ -1,7 +1,7 @@
-// Service Worker v2.60.18 - 前台預約者姓名去識別化顯示
+// Service Worker v2.60.19 - 優化週曆表頭與預約卡片 RWD 排版
 const CACHE_PREFIX = 'booking-system-';
-const CACHE_NAME = CACHE_PREFIX + 'v2.60.18';
-const APP_VERSION = 'v2.60.18';
+const CACHE_NAME = CACHE_PREFIX + 'v2.60.19';
+const APP_VERSION = 'v2.60.19';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

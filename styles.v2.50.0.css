@@ -11088,3 +11088,109 @@ body:has(.pwa-prompt:not(.hidden):not(.dismissed)) .btn-feedback-fab { visibilit
 .battery-card-tag { background: #eff9ea; border-color: #8ab895; color: #245c3c; }
 .battery-panel--warning .battery-card-tag { background: #fff8e7; border-color: #d3ac69; color: #754512; }
 .battery-panel--critical .battery-card-tag { background: #fff4ee; border-color: #cb9489; color: #85352e; }
+
+/* ==========================================================================
+   v2.60.19 — 週曆表頭與預約卡片 RWD 排版優化（杜絕長節次／姓名斷字折行與貼邊）
+   ========================================================================== */
+.calendar-grid {
+    grid-template-columns: repeat(7, minmax(168px, 1fr));
+    min-width: 1176px;
+}
+.calendar-day {
+    min-width: 0;
+}
+.day-header {
+    padding: 0.6rem 0.65rem;
+    gap: 0.45rem;
+}
+.day-date {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    line-height: 1.3;
+    min-width: 0;
+}
+.day-date .weekday {
+    margin-left: 0.2rem;
+    font-size: 0.8rem;
+}
+.day-header .btn-book {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.8rem;
+    gap: 0.2rem;
+    flex-shrink: 0;
+    line-height: 1.25;
+}
+.day-header .btn-book::before {
+    font-size: 0.95rem;
+}
+.day-bookings {
+    padding: 0.5rem;
+    gap: 0.4rem;
+}
+.booking-card {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.2rem 0.45rem;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.825rem;
+    line-height: 1.35;
+}
+.booking-period {
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.booking-name {
+    color: var(--text-secondary);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    max-width: 100%;
+}
+@media (max-width: 768px) {
+    .day-header {
+        padding: 0.55rem 0.6rem;
+    }
+    .booking-card {
+        padding: 0.45rem 0.55rem;
+        font-size: 0.8rem;
+    }
+    .booking-period,
+    .booking-name {
+        font-size: inherit;
+    }
+}
+@media (max-width: 600px) {
+    .calendar-grid {
+        grid-template-columns: none;
+        min-width: auto !important;
+    }
+    .day-header {
+        padding: 0.75rem 1rem;
+    }
+    .day-date {
+        font-size: 1rem;
+    }
+    .day-date .weekday {
+        font-size: 0.85rem;
+    }
+    .booking-card {
+        padding: 0.6rem 0.75rem;
+        font-size: 0.875rem;
+        gap: 0.25rem 0.6rem;
+    }
+    .booking-period {
+        font-size: 0.85rem;
+    }
+    .booking-name {
+        font-size: 0.9rem;
+    }
+}
