@@ -1769,6 +1769,16 @@ async function submitBooking() {
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<span>處理中...</span>';
     let committed = false;
+    let commitStarted = false;
+    function bookingStage(stage) {
+        // 僅記錄流程階段，不傳送姓名、日期、場地或預約內容。
+        try {
+            if (window.Sentry && typeof window.Sentry.addBreadcrumb === 'function') {
+                window.Sentry.addBreadcrumb({ category: 'booking', message: stage, level: 'info' });
+            }
+        } catch (_) { /* diagnostic must not block booking */ }
+    }
+    bookingStage('checking');
 
     try {
         // 以預約彈窗選定的場地重新讀取設定，避免沿用主畫面或上一個場地的鎖定集合。
@@ -1834,8 +1844,11 @@ async function submitBooking() {
             if (batchId) docData.batchId = batchId;
             batch.set(docRef, docData);
         }
+        bookingStage('commit_started');
+        commitStarted = true;
         await batch.commit();
         committed = true;
+        bookingStage('commit_confirmed');
         try { recordBooking(); } catch (e) { console.warn("預約已成功，無法記錄本機速率限制", e); }
 
         // v2.40.0: V.2 累積該場地使用次數供「常用置頂」排序
@@ -1882,7 +1895,8 @@ async function submitBooking() {
     } catch (error) {
         if (error.message !== '衝突') {
             console.error(committed ? '預約已送出，但後續處理失敗:' : '預約失敗:', error);
-            showToast(committed ? '預約已成功，日曆更新失敗，請重新整理' : '預約失敗，請稍後再試', committed ? 'warning' : 'error');
+            bookingStage(committed ? 'after_commit_error' : (commitStarted ? 'commit_uncertain' : 'checking_error'));
+            showToast(committed ? '預約已成功，日曆更新失敗，請重新整理' : (commitStarted ? '預約結果尚未確認，請先查看預約清單，確認後再重新送出' : '預約尚未送出，請檢查網路後再試'), committed || commitStarted ? 'warning' : 'error');
         }
     } finally {
         submitBtn.disabled = false;

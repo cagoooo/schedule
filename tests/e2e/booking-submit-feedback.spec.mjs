@@ -57,7 +57,7 @@ test('寫入失敗時維持彈窗並提示失敗', async ({page}) => {
   });
   await expect(page.locator('#btnModalSubmit')).toBeEnabled();
   await expect(page.locator('#modalOverlay')).toHaveClass(/active/);
-  expect(await page.evaluate(() => window.fake.toasts)).toContainEqual({message:'預約失敗，請稍後再試',type:'error'});
+  expect(await page.evaluate(() => window.fake.toasts)).toContainEqual({message:'預約結果尚未確認，請先查看預約清單，確認後再重新送出',type:'warning'});
 });
 
 test('成功寫入後若日曆重讀出錯，仍保留預約成功結果', async ({page}) => {
