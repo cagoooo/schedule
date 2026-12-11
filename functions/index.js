@@ -659,9 +659,11 @@ async function pushFlexToUser(lineUserId, flexMessage, accessToken, contextLog) 
             messages: [flexMessage],
         });
         logger.info(`[Push] ✅ ${contextLog} → ${lineUserId.substring(0, 8)}...`);
+        return true;
     } catch (err) {
         logger.error(`[Push] ❌ ${contextLog}: status=${err.statusCode || '?'}, msg=${err.message}`);
-        // 不 throw - 推播失敗不應阻擋主流程
+        // 回傳失敗，不影響其他通知流程
+        return false;
     }
 }
 
@@ -1492,14 +1494,15 @@ exports.scheduledReminder = onSchedule(
             if (!lineUserId) continue;
 
             const flex = createReminderFlexMessage(booking);
-            await pushFlexToUser(
+            const pushed = await pushFlexToUser(
                 lineUserId,
                 flex,
                 LINE_ACCESS_TOKEN.value(),
                 `30 分鐘提醒 ${booking.room} ${booking.date}`
             );
+            if (!pushed) continue;
 
-            // 記錄已推
+            // LINE 接受推送後才記錄已推
             await db.collection('sentReminders').doc(reminderKey).set({
                 bookingId: doc.id,
                 type: '30min',
