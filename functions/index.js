@@ -1308,16 +1308,16 @@ exports.trackBookingChanges = onDocumentWritten(
 
 // 節次開始時間 (24h 制) — 30 分鐘前提醒會用到
 const PERIOD_START_TIMES = {
-    morning: '07:50',
-    period1: '08:40',
-    period2: '09:30',
-    period3: '10:30',
-    period4: '11:20',
-    lunch: '12:00',
-    period5: '13:00',
-    period6: '13:50',
-    period7: '14:40',
-    period8: '15:30',
+    morning: '07:45',
+    period1: '08:45',
+    period2: '09:35',
+    period3: '10:25',
+    period4: '11:15',
+    lunch: '11:55',
+    period5: '13:15',
+    period6: '14:05',
+    period7: '15:00',
+    period8: '15:40',
 };
 
 /**

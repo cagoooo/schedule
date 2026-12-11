@@ -78,16 +78,16 @@ function getCacheHitRate() {
 
 // ===== 常數設定 =====
 const PERIODS = [
-    { id: 'morning', name: '晨間/早會', time: '07:50~08:30' },
-    { id: 'period1', name: '第一節', time: '08:40~09:20' },
-    { id: 'period2', name: '第二節', time: '09:30~10:10' },
-    { id: 'period3', name: '第三節', time: '10:30~11:10' },
-    { id: 'period4', name: '第四節', time: '11:20~12:00' },
-    { id: 'lunch', name: '午餐/午休', time: '12:00~12:40' },
-    { id: 'period5', name: '第五節', time: '13:00~13:40' },
-    { id: 'period6', name: '第六節', time: '13:50~14:30' },
-    { id: 'period7', name: '第七節', time: '14:40~15:20' },
-    { id: 'period8', name: '第八節', time: '15:30~16:10' }
+    { id: 'morning', name: '晨間/早會', time: '07:45~08:25' },
+    { id: 'period1', name: '第一節', time: '08:45~09:25' },
+    { id: 'period2', name: '第二節', time: '09:35~10:15' },
+    { id: 'period3', name: '第三節', time: '10:25~11:05' },
+    { id: 'period4', name: '第四節', time: '11:15~11:55' },
+    { id: 'lunch', name: '午餐/午休', time: '11:55~13:05' },
+    { id: 'period5', name: '第五節', time: '13:15~13:55' },
+    { id: 'period6', name: '第六節', time: '14:05~14:45' },
+    { id: 'period7', name: '第七節', time: '15:00~15:40' },
+    { id: 'period8', name: '第八節', time: '15:40~16:20' }
 ];
 
 const ROOMS = [
