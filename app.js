@@ -3878,7 +3878,7 @@ function initSearchEventListeners() {
     function refreshScopeButtonLabel() {
         if (!btnScope || !scopeLabel) return;
         const isAll = btnScope.dataset.scope === 'all';
-        const currentRoom = document.getElementById('roomSelect')?.value || '禮堂';
+        const currentRoom = document.getElementById('roomSelect')?.value || '三年級IPAD車(28台)';
         if (isAll) {
             btnScope.classList.add('all-rooms');
             btnScope.firstChild.textContent = '🌐 ';

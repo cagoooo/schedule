@@ -13,10 +13,12 @@ test.beforeEach(async ({ context }) => {
 });
 
 test.describe('頁面載入', () => {
-    test('首頁載入、標題與版本膠囊正確', async ({ page }) => {
+    test('首頁載入、標題、版本膠囊與預設場地正確', async ({ page }) => {
         await page.goto('/index.html');
         await expect(page).toHaveTitle(/預約系統 v2\.\d+\.\d+/);
         await expect(page.locator('#designStamp')).toContainText(/v2\.\d+\.\d+/);
+        await expect(page.locator('#roomSelect')).toHaveValue('三年級IPAD車(28台)');
+        await expect(page.locator('#searchScopeLabel')).toHaveText('僅看「三年級IPAD車(28台)」');
     });
 
     test('週檢視日曆渲染 (含預約按鈕)', async ({ page }) => {
@@ -32,11 +34,15 @@ test.describe('頁面載入', () => {
 test.describe('切換場地自動帶到日曆', () => {
     const calendarTopGap = (page) => page.evaluate(() => {
         const header = document.querySelector('.header').getBoundingClientRect();
-        const calendar = document.querySelector('.calendar-container').getBoundingClientRect();
-        return { gap: calendar.top - header.bottom, scrollY: window.scrollY };
+        const battery = document.getElementById('mainBatteryStatus');
+        const target = (battery && !battery.hidden)
+            ? battery
+            : document.querySelector('.calendar-container');
+        const rect = target.getBoundingClientRect();
+        return { gap: rect.top - header.bottom, scrollY: window.scrollY };
     });
 
-    test('手機版親手切換場地: 日曆頂端落在黏性頁首正下方', async ({ page }) => {
+    test('手機版親手切換場地: 目標區頂端落在黏性頁首正下方', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 812 });
         await page.goto('/index.html');
         await expect(page.getByRole('button', { name: '預約' }).first())
