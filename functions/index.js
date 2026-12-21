@@ -2333,7 +2333,7 @@ async function narrateStatsWithGemini(stats, semesterName, apiKey) {
     stats = require('./report-privacy').anonymousReportStats(stats);
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite', // gemini-2.5-flash 已於 2026-12-01 停用
         generationConfig: {
             responseMimeType: 'application/json',
             temperature: 0.7,
@@ -2369,7 +2369,7 @@ ${JSON.stringify({
         const result = await model.generateContent(prompt);
         const text = result.response.text();
         const narrative = JSON.parse(text);
-        logger.info('[Gemini] ✅ 文案生成成功 (gemini-2.5-flash)');
+        logger.info('[Gemini] ✅ 文案生成成功 (gemini-3.5-flash-lite)');
         return { narrative, source: 'gemini' };
     } catch (err) {
         logger.error('[Gemini] 文案生成失敗,使用 fallback', {
